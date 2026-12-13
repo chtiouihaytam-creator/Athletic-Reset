@@ -1,0 +1,76 @@
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const html=readFileSync('index.html','utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+new vm.Script(readFileSync('sw.js','utf8'));
+const data=script.slice(script.indexOf('const LV='),script.indexOf('const FIG='));
+const merge=script.slice(script.indexOf('const merge='),script.indexOf('function calcLast'));
+const timers=script.slice(script.indexOf('/* run timer */'),script.indexOf('/* events */'));
+const nodes=new Map();
+const node=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',style:{},value:'0',addEventListener(){}});return nodes.get(id)};
+let visible=true,clock=100000;
+const context=vm.createContext({console,Date:{now:()=>clock},setInterval:()=>1,clearInterval(){},navigator:{},beep(){},ac:()=>({resume(){}}),$:id=>visible?node(id):null,ls:{get:(k,d)=>d,set(){}},esc:String});
+vm.runInContext(data+merge+'\nlet lvA=0; const fmt=s=>String(s);\n'+timers,context);
+const run=s=>vm.runInContext(s,context);
+assert.equal(run('merge(D.a.b[0].x[2],2).s'),3,'Pogo level 3 has three sets');
+assert.equal(run('merge(D.a.b[2].x[0],1).s'),4,'Box jump level 2 has four sets');
+assert.equal(run('merge(D.a.b[3].x[0],2).s'),4,'Explicit top/back-off count is retained');
+run('runInit();runOn=true;runEnd=Date.now()+300000');
+clock+=10000;
+run('runStep()');
+assert.equal(run('runLeft'),290);
+visible=false;clock+=300000;
+run('runStep()');
+assert.equal(run('runIdx'),1,'Timer advances while another tab is open');
+visible=true;
+run('runInit()');
+assert.equal(run('runIdx'),1,'Returning does not reset the timer');
+clock+=10000000;run('runStep()');
+assert.equal(run('runOn'),false);
+assert.equal(run('runLeft'),0);
+run('runBuild()');
+assert.equal(run('runIdx'),0);
+assert.equal(run('runLeft'),300);
+console.log('Passed: JavaScript syntax, level set counts, hidden-tab timer, return, completion and restart.');
+const validation=script.slice(script.indexOf('function validateBackup'),script.indexOf('function restoreBackup'));
+vm.runInContext(validation,context);
+const backup=data=>JSON.stringify({app:'athletic-reset',v:2,data});
+context.sample=backup({'ar_lvA':'2','ar_log':JSON.stringify({'a-b1@1':{'2026-12-13':75.5}}),'ar_ticks_2026-12-13':JSON.stringify({'a-b1':[true,null,false],'kg-a-b1@1':'75,5'})});
+assert.equal(run('validateBackup(sample).length'),3);
+for(const data of [{'ar_lvA':'9'},{'ar_log':'[]'},{'ar_run0':'-1'},{'ar_unknown':'{}'},{'ar_ticks_2026-12-13':'{"__proto__":[]}'},{'ar_log':'{"a-b1@1":{"2026-12-13":-5}}'}]){
+ context.sample=backup(data);assert.throws(()=>run('validateBackup(sample)'));
+}
+const figures=script.slice(script.indexOf('const FIG='),script.indexOf('const yt='));
+vm.runInContext(figures,context);
+assert.ok(run('FIG.svg("hip9090").includes("<svg")'));
+assert.ok(run('FIG.svg("openBook").includes("<svg")'));
+assert.equal(run('Object.values(D).flatMap(d=>(d.b||[]).flatMap(b=>b.x.flatMap(x=>[x,...(x.L||[]).filter(Boolean)]))).filter(x=>x.f&&!FIG.names.includes(x.f)).length'),0);
+console.log('Passed: legacy backup validation, invalid backup rejection and illustration coverage.');
+assert.equal(run('Object.keys(ALT).length'),7,'Alternatives cover every tab');
+assert.equal(run('Object.values(ALT).every(exercises=>exercises.length===3)'),true);
+assert.equal(run('allExercises().length'),run('new Set(allExercises().map(x=>x.id)).size'),'Exercise IDs are unique');
+assert.equal(run('allExercises().every(x=>FIG.names.includes(x.f))'),true,'Every exercise has a figure');
+for(const name of run('FIG.names')){
+ context.figureName=name;
+ assert.equal(run('FIG.frame(figureName)===FIG.frame(figureName,1)'),false,`${name} has two poses`);
+ assert.equal(run('FIG.svg(figureName).includes("<animate ")'),true,`${name} animates`);
+ assert.equal(run('/NaN|undefined|Infinity/.test(FIG.svg(figureName))'),false,`${name} has valid coordinates`);
+}
+const selectFunction=script.slice(script.indexOf('function isSelected'),script.indexOf('let moving'));
+const exerciseRenderer=script.slice(script.indexOf('function exHtml'),script.indexOf('let motionObserver'));
+vm.runInContext('let choices={},ticks={},last={};const lvOf=()=>0;const yt=q=>q;'+selectFunction+exerciseRenderer,context);
+assert.equal(run('isSelected(D.a.b[0].x[0])'),true);
+assert.equal(run('isSelected(ALT.a[0])'),false);
+assert.equal(run('/class="dot"/.test(exHtml(ALT.a[0],0,"","k"))'),false,'Unselected alternatives do not contribute sets');
+run('choices[ALT.a[0].id]=true');
+assert.equal(run('exHtml(ALT.a[0],0,"","k").match(/class="dot"/g).length'),3);
+run('choices[D.a.b[0].x[0].id]=false');
+assert.equal(run('/class="dot"/.test(exHtml(D.a.b[0].x[0],0,"","a"))'),false,'Deselected originals do not contribute sets');
+context.sample=backup({'ar_choices':'{"a-w1":false,"a-alt1":true,"r-main":false}','ar_motion':'false'});
+assert.equal(run('validateBackup(sample).length'),2);
+for(const data of [{'ar_choices':'{"fake":true}'},{'ar_choices':'{"a-alt1":"true"}'},{'ar_motion':'1'}]){
+ context.sample=backup(data);assert.throws(()=>run('validateBackup(sample)'));
+}
+console.log('Passed: 21 alternatives, unique exercise IDs, animation coverage, selection defaults, progress exclusion, settings backup.');
