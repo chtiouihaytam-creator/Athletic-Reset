@@ -680,6 +680,86 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   snap.docs.forEach(s=>{const v=s.data();if(!v||!v.ex||String(v.ex).indexOf('@')<0)return;const m=LOG[v.ex]=LOG[v.ex]||{};if(m[v.date]===undefined){m[v.date]=v.kg;ch=true}});
   if(ch){ls.set('ar_log',LOG);calcLast();document.querySelectorAll('[data-last]').forEach(el=>{const l=last[el.dataset.last];el.textContent=l?'Zuletzt: '+l.kg+' kg am '+l.d:''})}
 }catch(e){}})();
+// Set timers share the existing countdown, sound and automatic rest.
+{
+  const bar=$('#rest'), label=$('#restL'), plus=$('#restP');
+  const hold=document.createElement('button');
+  hold.textContent='Stopp';
+  plus.before(hold);
+  const css=document.createElement('style');
+  css.textContent='.setTimers{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.setTimers button{background:var(--ink);color:var(--bg);font:inherit;font-weight:600;font-size:14px;border:0;border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}.setTimers button:last-child{background:var(--card);color:var(--ink);border:1px solid var(--line)}#rest .wrap{flex-wrap:wrap;gap:8px}#restL{min-width:55%}#rest button{flex:1;padding:0 6px}body:has(#rest.on){padding-bottom:180px}';
+  document.head.append(css);
+  let frozen=0, work=false;
+  function resetHold(){
+    frozen=0; hold.textContent='Anhalten'; hold.disabled=false;
+  }
+  resetHold();
+  const originalStart=restStart, originalTick=tickRest;
+  restStart=(seconds,name,exercise=false)=>{
+    if(!seconds)return;
+    work=exercise;
+    resetHold();
+    originalStart(seconds,name);
+    label.textContent=(work?'Übung · ':'Pause · ')+name;
+  };
+  tickRest=()=>{
+    originalTick();
+    if($('#restT').textContent==='0:00'){
+      hold.disabled=true;
+      if(work)label.textContent='Geschafft! · '+rLabel;
+    }
+  };
+  hold.onclick=()=>{
+    if(frozen){
+      const seconds=frozen/1000;
+      restStart(seconds,rLabel,work);
+    }else if(rEnd>Date.now()){
+      frozen=Math.max(1,rEnd-Date.now());
+      clearInterval(rt);
+      hold.textContent='Weiter';
+    }
+  };
+  plus.addEventListener('click',event=>{
+    if(frozen){
+      event.stopImmediatePropagation();
+      frozen+=30000;
+      $('#restT').textContent=fmt(Math.ceil(frozen/1000));
+    }else{
+      resetHold();
+      label.textContent=(work?'Übung · ':'Pause · ')+rLabel;
+    }
+  },true);
+  function addTimers(){
+    for(const card of document.querySelectorAll('#day .ex')){
+      if(card.querySelector('.setTimers')||!card.querySelector('.row'))continue;
+      const group=document.createElement('div');
+      group.className='setTimers';
+      const dot=card.querySelector('.dot');
+      const name=dot?.dataset.n||card.querySelector('.nm').textContent;
+      const prescription=card.querySelector('.rx').firstChild.textContent;
+      function startButton(seconds,exercise,side=false){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=(exercise?'▶ Start ':'Pause ')+fmt(seconds)+(side?' je Seite':'');
+        button.onclick=()=>{
+          try{ac().resume()}catch(e){}
+          restStart(seconds,name,exercise);
+        };
+        group.append(button);
+      }
+      const m=prescription.match(/(\d+)(?:[–-](\d+))?\s*(s|min)\b/);
+      if(m){
+        const factor=m[3]==='min'?60:1;
+        for(const n of [m[1],m[2]].filter(Boolean))
+          startButton(+n*factor,true,prescription.includes('/Seite'));
+      }
+      startButton(Number(dot?.dataset.r)||60,false);
+      card.append(group);
+    }
+  }
+  addTimers();
+  new MutationObserver(addTimers).observe($('#day'),{childList:true,subtree:true});
+}
 }
 </script>
 </body>
