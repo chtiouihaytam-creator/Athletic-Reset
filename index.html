@@ -42,6 +42,7 @@ nav a{flex:none;min-height:44px;padding:10px 14px;border-radius:10px;background:
 nav a[aria-current=true]{background:var(--ink);color:var(--bg)}
 nav a .tdy{width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px}
 </style>
+.travelMenu{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:14px 0}.travelMenu a{padding:12px 4px;text-align:center;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600;text-decoration:none}.travelMenu a[aria-current=true]{background:var(--ink);color:var(--bg)}.dayhead .howto a{color:inherit}.dayhead .howto{margin:12px 0}
 <header><div class="wrap">
   <h1>Athletic Reset</h1>
   <p id="today">Hybrid-Training</p>
@@ -253,7 +254,7 @@ daily:{tab:'Daily',t:'Daily Mobility',s:'10 Minuten, jeden Tag, auch als Warm-up
   {id:'m-7',f:'kneeWall',q:'knee to wall ankle mobility',n:'Knie zur Wand (Sprunggelenk)',p:'10/Seite',s:1,r:0},
   {id:'m-8',f:'hang',q:'dead hang',n:'Dead Hang',p:'30–60 s',s:1,r:0}]}]}
 };
-const ORDER=['a','b','c','d','e','lauf','daily'];
+const ORDER=['urlaub','a','b','c','d','e','lauf','daily'];
 const WEEK={1:'a',2:'b',3:'c',4:'d',5:'e',6:'lauf',0:'daily'};
 const W=(l,s,go)=>({l,s,go});
 const RUNP=[
@@ -283,6 +284,69 @@ const ALT={
  daily:[{id:'m-alt1',k:'a',f:'hipER',q:'seated hip external rotation band',n:'Hüft-Außenrotation im Sitzen',p:'2 × 10/Seite',s:2,r:0,c:'Alternative zum Hüftwechsel am Boden.'},{id:'m-alt2',k:'a',f:'palm',q:'wrist mobility prayer stretch',n:'Handgelenk-Mobility',p:'2 × 30 s',s:2,r:0,c:'Sanft bewegen, nicht in die Dehnung drücken.'},{id:'m-alt3',k:'a',f:'cossack',q:'cossack squat mobility',n:'Cossack Squat ohne Gewicht',p:'2 × 5/Seite',s:2,r:0,c:'Alternative für die Hüft-Mobility. Langsam die Seite wechseln.'}],
  lauf:[{id:'r-alt1',k:'a',f:'incline',q:'treadmill walking',n:'Zügiges Gehen statt Laufen',p:'20 min',s:1,r:0,c:'Laufplan oben abwählen, wenn du diese Alternative nutzt.'},{id:'r-alt2',k:'a',f:'run',q:'easy jogging technique',n:'Freier lockerer Lauf',p:'20 min',s:1,r:0,c:'Ohne Intervalle. Dauer selbst mit Uhr oder Laufband messen.'},{id:'r-alt3',k:'a',f:'wgs',q:'worlds greatest stretch',n:'Mobility nach dem Laufen',p:'2 × 5/Seite',s:2,r:0,c:'Optionale Ergänzung nach deiner Einheit.'}]
 };
+let travelMenu;
+
+// Travel sessions share the regular exercise cards, timers and backup format.
+{
+ const ex=(f,n,q,r,c,...levels)=>({f,n,q,r,c,L:levels.map(p=>({p:p.replace('x',' × '),s:parseInt(p,10)}))});
+ const block=(h,m,k,...x)=>({h,m,k,x});
+ const warm=()=>block('Warm-up','5 min · locker beginnen','a',
+ ex('march','Marsch mit Armschwung','march in place warm up',15,'Füße weich aufsetzen, Tempo langsam erhöhen.','2x60 s','2x60 s','2x60 s'),
+ ex('wgs','Ausfallschritt mit Rotation','worlds greatest stretch',15,'Hand neben den Fuß, Brust zum vorderen Knie aufdrehen.','1x4/Seite','1x5/Seite','1x6/Seite'),
+ ex('deepSquat','Kniebeuge','air squat',20,'Fersen unten lassen, bei jeder Wiederholung etwas tiefer.','1x8','1x10','1x12'));
+ const push=()=>ex('floorPush','Liegestütz','push up progression',90,'Knie bei Bedarf absetzen. Körper als Einheit senken. Schwer: 3 s abwärts, unten kurz stoppen.','2x6–10','3x8–12','4x8–12');
+ const row=()=>ex('bandRow','Rudern mit Band','bent over resistance band row standing',90,'Langes Band unter beide Schuhmitten, Hüfte zurück. Ellbogen zu den Rippen ziehen, langsam lösen. Schwer: oben 2 s halten.','2x10','3x12','4x12');
+ const back=()=>ex('proneW','W-Zug in Bauchlage','prone W raises',45,'Ersatz fürs Rudern bei kurzem Band. Stirn knapp über dem Boden, Ellbogen zu den Rippen ziehen und 2 s halten.','2x8','3x10','3x12');
+ const calf=()=>ex('calfBent','Wadenheben mit gebeugten Knien','bent knee calf raise standing',75,'Knie leicht gebeugt halten. 2 s hoch, 3 s runter. Steigere mit mehr Last auf einem Bein, Seiten gleich belasten.','2x10','3x12','3x16');
+ const steps=()=>ex('march','Schnelle Schritte ohne Sprung','low impact high knee march',30,'Immer einen Fuß am Boden lassen. Arme kräftig mitnehmen.','4x20 s','6x30 s','8x40 s');
+ const hip=()=>ex('hip9090','90/90-Wechsel','90 90 hip switches',20,'Im Sitzen beide Knie langsam zur Seite führen. Hände bei Bedarf hinten aufsetzen.','1x5/Seite','2x5/Seite','2x8/Seite');
+ const bridge=()=>ex('bridgeFloor','Schulterbrücke','pilates shoulder bridge',45,'Rückenlage, Füße aufgestellt. Becken anheben und langsam abrollen. Schwer: oben abwechselnd einen Fuß lösen.','2x8','3x10','3x12');
+ const plans=[
+ ['urlaub','Kraft','Calisthenics & Band','25–50 min · Ganzkörper ohne Anker',[
+ warm(),
+ block('A · Kraft','1–2 saubere Wiederholungen in Reserve','k',
+ ex('splitFloor','Split Squat','stationary split squat',90,'Im Schrittstand senkrecht absenken. 3 s abwärts. Schwer: unten halb hoch, wieder tief, dann ganz hoch.','2x8/Seite','3x10/Seite','4x8/Seite'),push(),row(),
+ ex('hingeBand','Kreuzheben mit Band','resistance band Romanian deadlift',90,'Band unter beiden Schuhmitten, Enden seitlich greifen. Hüfte weit zurückschieben, mit langem Rücken aufrichten. Ohne langes Band die Brücke wählen.','2x10','3x12','4x12')),
+ block('B · Sehnen','Wade & Knie · kontrolliert belasten','k',calf(),
+ ex('horse','Breite Kniebeuge halten','horse stance hold',60,'Knie in Fußrichtung, gleichmäßig atmen. Tiefe nur steigern, solange du stabil bleibst.','2x20 s','3x30 s','3x45 s')),
+ block('C · Beweglichkeit','Ruhig ausklingen lassen','a',hip())],[back(),bridge()]],
+ ['power','Power','Sprungkraft & Balance','20–40 min · Frisch springen, danach Kraft',[
+ warm(),block('A · Plyometrie','Leise landen · bei Tempoverlust aufhören','a',
+ ex('snap','Landung üben','snap down landing drill',45,'Aus dem hohen Stand zügig in eine Viertelkniebeuge sinken, 2 s stabil bleiben. Füße am Boden.','2x3','2x4','2x5'),
+ ex('jumpFloor','Strecksprung','countermovement jump stick landing',120,'Erst nach stabilen Landungen. Klein beginnen, weich abfedern, 2 s stehen und neu ansetzen. Ohne Sprung die schnelle Kniebeuge wählen.','2x3','3x3','4x3'),
+ ex('pogo','Kleine Federsprünge','low pogo hops',90,'Nur bei beschwerdefreier Wade. Beidbeinig, flach, kurze Kontakte. Für die leise Variante abwählen.','2x5','2x8','3x8')),
+ block('B · Stabilität','Pro Satz beide Seiten','a',
+ ex('balanceT','Standwaage','bodyweight single leg RDL',45,'Standknie weich. Freies Bein nach hinten führen, Becken gerade halten. Langsam aufrichten.','2x5/Seite','2x8/Seite','3x8/Seite'),
+ ex('cossack','Seitliche Kniebeuge','bodyweight cossack squat',60,'Gewicht zur Seite verlagern, belastete Ferse am Boden. Nur so tief wie stabil.','2x5/Seite','3x6/Seite','3x8/Seite')),
+ block('C · Oberkörper','Drücken & Ziehen','k',push(),row())],
+ [ex('deepSquat','Schnelle Kniebeuge ohne Sprung','speed air squats',75,'Ersetzt beide Sprungübungen. Kontrolliert tief, schnell hoch, Füße bleiben am Boden.','3x4','4x4','4x5'),back()]],
+ ['flow','Pilates','Pilates & Mobility','15–30 min · Rumpf, Hüfte und Brustwirbelsäule',[
+ block('A · Mobilisieren','Im Atemrhythmus','a',
+ ex('cat','Katze und Kuh','cat cow stretch',15,'Im Vierfüßler ausatmen und rund werden. Beim Einatmen Brustbein vorschieben.','1x8','2x6','2x8'),hip(),
+ ex('openBook','Buch öffnen','open book thoracic rotation',20,'Seitenlage, Knie zusammen. Oberen Arm nach hinten öffnen, Blick folgt der Hand.','1x5/Seite','2x6/Seite','2x8/Seite')),
+ block('B · Pilates','Ausatmen bei Anstrengung · Becken ruhig','a',
+ ex('toeTap','Toe Taps','pilates tabletop toe taps',40,'Rückenlage, Beine im rechten Winkel. Eine Fußspitze absenken und zurück. Leichter: anderen Fuß abstellen. Schwer: Bein länger strecken.','2x5/Seite','3x6/Seite','3x10/Seite'),bridge(),
+ ex('sideLeg','Seitliches Beinheben','pilates side lying leg lift',30,'Kopf auf Unterarm, Hüften übereinander. Oberes Bein langsam heben und senken. Optional Miniband über den Knien.','2x8/Seite','2x12/Seite','3x12/Seite'),
+ ex('bear','Bärenstand halten','bear plank hold',45,'Hände unter Schultern, Knie knapp über dem Boden halten. Schwer: abwechselnd eine Hand kurz entlasten.','2x15 s','3x25 s','3x35 s'))],
+ [ex('lizard','Tiefer Ausfallschritt','lizard stretch',20,'Als Hüftalternative hinteres Knie sanft ablegen, ruhig atmen.','1x20 s/Seite','2x25 s/Seite','2x30 s/Seite')]],
+ ['seil','Seil','Springseil & Kondition','12–25 min · Rhythmus vor Tempo',[
+ warm(),block('A · Intervalle','Satz starten, danach Zahl für Pause antippen','a',
+ ex('pogo','Springseil · Grundsprung','jump rope basic bounce',45,'Erst Platz über und um dich prüfen. Handgelenke drehen, nur knapp über das Seil springen. Ohne Platz die schnellen Schritte wählen.','4x15 s','6x20 s','8x30 s')),
+ block('B · Ausdauer','Ohne weitere Sprünge','a',
+ ex('march','Boxschritte am Platz','low impact boxer step no jump',30,'Gewicht links und rechts verlagern, mit lockeren geraden Schlägen kombinieren. Ellbogen weich lassen.','3x30 s','4x45 s','5x60 s'),
+ ex('march','Locker ausgehen','march in place cool down',15,'Tempo allmählich senken, ruhig durchatmen.','1x2 min','1x2 min','1x2 min'))],[steps()]]
+ ];
+ for(const [id,tab,t,s,b,alts] of plans){
+   let i=0;
+   for(const group of b)for(const x of group.x)x.id='u-'+id+(++i);
+   D[id]={tab,t,s,b,travel:true};
+   ALT[id]=alts.map((x,j)=>({...x,id:'u-alt'+id+j,k:id==='urlaub'||x.f==='proneW'?'k':'a'}));
+ }
+ const links=plans.map(([id,tab])=>({id,tab}));
+ travelMenu=k=>'<div class="travelMenu">'+links.map(({id,tab})=>'<a href="#'+id+'" aria-current="'+(k===id)+'">'+tab+'</a>').join('')+'</div>'+
+ '<p>Mo Kraft · Di Pilates · Mi Power · Do frei · Fr Kraft · Sa Seil · So frei. Bei müden Waden am Samstag die schnellen Schritte wählen.</p>'+
+ '<details class="howto"><summary>Level, Platz & Belastung</summary><p>Athletik und Kraft teilen ihre Stufen mit dem Wochenplan. Starte neue Sprünge auf Einstieg. Nach zwei sauberen, beschwerdefreien Einheiten nur eine Sache erhöhen – Bandzug, Wiederholungen oder Level. Bei Seitenwechseln erst nach beiden Seiten abhaken.</p><p>Nur intakte Bänder verwenden, sicher unter den Schuhen fixieren. Für Sprünge brauchst du freien Raum und rutschfesten, leicht federnden Boden. Bei Schmerzen abbrechen. Plane mindestens 48 Stunden zwischen Sprungtagen. Für leises Training unter Alternativen tauschen.</p><p>Grundlagen · <a href="https://acsm.org/resistance-training-guidelines-update-2026/">Kraft</a> · <a href="https://doi.org/10.1186/s40798-015-0009-9">Sehnen</a> · <a href="https://www.nhs.uk/live-well/exercise/pilates-and-yoga/pilates-for-beginners/">Pilates</a> · <a href="https://health.clevelandclinic.org/jump-rope-benefits">Springseil</a></p></details>';
+}
 function dayBlocks(k){return [...(D[k].b||[]),{h:'Alternative Übungen',m:'Optional auswählen',k:'a',alt:true,x:ALT[k]}]}
 function allExercises(){return Object.keys(D).flatMap(k=>dayBlocks(k).flatMap(b=>b.x))}
 const exerciseIds=new Set([...allExercises().map(x=>x.id),'r-main']);
@@ -410,6 +474,32 @@ const MOTION={
  dips:{a1:[-150,10],a2:[-145,15],pin:'W1'},
  run:{a1:[45,120],a2:[-40,40],l1:[-25,-20,70],l2:[35,-40]}
 };
+
+// Additional bodyweight movements for travel days.
+Object.assign(S,{
+ march:{...S.run,t:180,l1:[80,0],l2:[0,0]},
+ floorPush:{...S.plyo,pr:[]},
+ bandRow:{...S.row,pr:[{k:'line',x:61,y:92,x2:49,y2:63,w:2}]},
+ hingeBand:{...S.row,a1:[0,0],a2:[3,3],pr:[]},
+ splitFloor:{t:173,l1:[85,5],l2:[-10,-92],a1:[20,105],a2:[26,100]},
+ jumpFloor:{...S.snap,pr:[]},
+ balanceT:{t:104,l1:[12,-9],l2:[-80,-80],a1:[0,2],a2:[7,5]},
+ bridgeFloor:{p:[55,55],t:65,a1:[-90,-90],a2:[-87,-87],l1:[-72,5],l2:[-70,7]},
+ proneW:{p:[55,55],t:91,a1:[50,110],a2:[115,65],l1:[-90,-90],l2:[-88,-90]},
+ toeTap:{p:[55,55],t:90,a1:[-90,-90],a2:[-90,-90],l1:[180,-90],l2:[177,-90]},
+ sideLeg:{p:[55,55],t:90,a1:[90,90],a2:[-77,-90],l1:[-92,-90],l2:[-88,-90]}
+});
+Object.assign(MOTION,{
+ march:{l1:[0,0],l2:[80,0],a1:[45,120],a2:[-40,40]},
+ floorPush:MOTION.plyo,bandRow:{a1:[0,0],a2:[4,4]},
+ hingeBand:{t:180,l1:[0,0],l2:[3,0]},
+ splitFloor:{l1:[40,12],l2:[-28,-35]},
+ jumpFloor:{t:180,l1:[3,0],l2:[-3,0],a1:[151,160],a2:[160,170],gy:82},
+ balanceT:{t:180,l1:[1,0],l2:[-7,-10]},
+ bridgeFloor:{t:90,l1:[-130,12],l2:[-128,14],pin:'N'},
+ proneW:{a1:[-92,164],a2:[-88,170]},
+ toeTap:{l1:[-125,-42]},sideLeg:{l1:[-127,-127]}
+});
 function pose(n,phase=0){
  if(!S[n])return null;const s={...S[n],...(phase?(MOTION[n]||{breath:1.2}):{})};
  const P=(s.p||[60,50]).slice(),N=go(P,s.t,L.t+(s.breath||0)),H=go(N,s.t,L.hd);
@@ -510,7 +600,7 @@ const WK=[['Mo','A'],['Di','B'],['Mi','C'],['Do','D'],['Fr','E'],['Sa','Lauf*'],
 $('#wk').innerHTML=WK.map((w,i)=>`<a href="#${WEEK[(i+1)%7]}" aria-label="${w[0]}: ${w[1]}" class="${(i+1)%7===now.getDay()?'now':''}">${w[0]}<small>${w[1]}</small></a>`).join('');
 
 function cur(){const h=location.hash.slice(1);return D[h]?h:todayKey}
-function tabs(){const k=cur();$('#tabs').innerHTML=ORDER.map(o=>`<a href="#${o}" aria-current="${o===k}">${D[o].tab}${o===todayKey?'<i class="tdy" aria-label="heute"></i>':''}</a>`).join('')}
+function tabs(){const k=cur();$('#tabs').innerHTML=ORDER.map(o=>`<a href="#${o}" aria-current="${o===(D[k].travel?'urlaub':k)}">${o==='urlaub'?'Urlaub':D[o].tab}${o===todayKey?'<i class="tdy" aria-label="heute"></i>':''}</a>`).join('')}
 function seg(name,val,label){return `<div class="lvr"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${LV.map((l,i)=>`<button data-lv="${name}" data-v="${i}" aria-pressed="${val===i}">${l}</button>`).join('')}</div></div>`}
 
 function exHtml(x,i,L,cat){
@@ -548,8 +638,9 @@ function render(){
   tabs();
   const k=cur(),d=D[k];
   let h=`<div class="dayhead"><h2>${d.t}</h2><p>${d.s}</p>`;
+  if(d.travel)h+=travelMenu(k);
   if(d.run)h+=`<div class="lv">${seg('A',lvA,'Lauf-Level')}</div>`;
-  else if(k!=='daily')h+=`<div class="lv">${seg('A',lvA,'Athletik')}${seg('K',lvK,'Kraft')}</div>`;
+  else if(k!=='daily')h+=`<div class="lv">${seg('A',lvA,'Athletik')}${k==='flow'||k==='seil'?'':seg('K',lvK,'Kraft')}</div>`;
   h+=`<div class="plan-tools"><button data-motion aria-pressed="${moving}">${moving?'Bewegung pausieren':'Figuren bewegen'}</button><span>Deine Übungsauswahl wird gespeichert.</span><a class="alt-jump" href="#alternatives" data-alt-jump>Alternativen ansehen ↓</a></div></div>`;
   if(d.run){h+=`<label class="run-choice exercise-choice"><input type="checkbox" data-choice="r-main" ${isSelected({id:'r-main'})?'checked':''}>Laufplan mit Intervall-Timer verwenden</label>`;if(isSelected({id:'r-main'}))h+=`<div class="runfig">${FIG.svg('run')}</div>`+runHtml()}
   h+=dayBlocks(k).map(b=>{const m=b.h.match(/^([A-E]) · /),cards=b.x.map((x,i)=>exHtml(x,i,m?m[1]:'',x.k||b.k)).join('');return b.alt?`<section class="alternatives" id="alternatives"><h3>Alternative Übungen</h3><p>Gerät belegt oder heute etwas anderes? Wähle eine Alternative aus und die ursprüngliche Übung bei Bedarf ab. Die Alternativen sind keine zusätzlichen Pflichtübungen; Dauer und Belastung ändern sich mit deiner Auswahl.</p><div class="blk">${cards}</div></section>`:`<section class="blk"><h3>${b.h}${b.m?`<small>${b.m}</small>`:''}</h3>${cards}</section>`}).join('');
