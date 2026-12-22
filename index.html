@@ -41,11 +41,16 @@ nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:1
 nav a{flex:none;min-height:44px;padding:10px 14px;border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;display:flex;align-items:center}
 nav a[aria-current=true]{background:var(--ink);color:var(--bg)}
 nav a .tdy{width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px}
+
+#modeSwitch{margin-top:16px;max-width:380px}
+.dayhead .howto a{color:inherit}.dayhead .howto{margin:12px 0}
+#holidayClock{margin:14px 0;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#holidayClock p{margin:4px 0 0}.sessionTime{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
 </style>
-.travelMenu{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:14px 0}.travelMenu a{padding:12px 4px;text-align:center;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600;text-decoration:none}.travelMenu a[aria-current=true]{background:var(--ink);color:var(--bg)}.dayhead .howto a{color:inherit}.dayhead .howto{margin:12px 0}
 <header><div class="wrap">
   <h1>Athletic Reset</h1>
   <p id="today">Hybrid-Training</p>
+  <div id="modeSwitch" class="seg" role="group" aria-label="Trainingsmodus"><button type="button" data-mode="gym" aria-pressed="true">Gym</button><button type="button" data-mode="holiday" aria-pressed="false">Holiday</button></div>
   <div class="wk" id="wk"></div>
 </div></header>
 <nav aria-label="Trainingsbereiche"><div class="wrap" id="tabs"></div></nav>
@@ -254,7 +259,16 @@ daily:{tab:'Daily',t:'Daily Mobility',s:'10 Minuten, jeden Tag, auch als Warm-up
   {id:'m-7',f:'kneeWall',q:'knee to wall ankle mobility',n:'Knie zur Wand (Sprunggelenk)',p:'10/Seite',s:1,r:0},
   {id:'m-8',f:'hang',q:'dead hang',n:'Dead Hang',p:'30–60 s',s:1,r:0}]}]}
 };
-const ORDER=['urlaub','a','b','c','d','e','lauf','daily'];
+// Append rather than reorder saved gym cards.
+for(const key of ['a','c','d']){
+ const hang={id:key+'-hang',f:'hang',q:'dead hang',n:'Dead Hang',p:'2 × 30 s',s:2,r:30,c:'Nur an einer stabilen Stange; bei Bedarf Füße abstützen.'};
+ if(key==='c')D[key].b.push({h:'Dead Hangs',m:'2 min, wenn du im Gym bist',k:'a',x:[hang]});
+ else D[key].b[0].x.push(hang);
+}
+const ORDER=['a','b','c','d','e','lauf','daily'];
+const HOLIDAY_ORDER=['urlaub','flow','power','seil','frei'];
+const HOLIDAY_WEEK={1:'urlaub',2:'flow',3:'power',4:'frei',5:'urlaub',6:'seil',0:'frei'};
+const modeFor=key=>HOLIDAY_ORDER.includes(key)?'holiday':'gym';
 const WEEK={1:'a',2:'b',3:'c',4:'d',5:'e',6:'lauf',0:'daily'};
 const W=(l,s,go)=>({l,s,go});
 const RUNP=[
@@ -285,12 +299,13 @@ const ALT={
  lauf:[{id:'r-alt1',k:'a',f:'incline',q:'treadmill walking',n:'Zügiges Gehen statt Laufen',p:'20 min',s:1,r:0,c:'Laufplan oben abwählen, wenn du diese Alternative nutzt.'},{id:'r-alt2',k:'a',f:'run',q:'easy jogging technique',n:'Freier lockerer Lauf',p:'20 min',s:1,r:0,c:'Ohne Intervalle. Dauer selbst mit Uhr oder Laufband messen.'},{id:'r-alt3',k:'a',f:'wgs',q:'worlds greatest stretch',n:'Mobility nach dem Laufen',p:'2 × 5/Seite',s:2,r:0,c:'Optionale Ergänzung nach deiner Einheit.'}]
 };
 let travelMenu;
+const legacyHolidayIds=new Set(['u-power9','u-power10','u-altpower1']);
 
 // Travel sessions share the regular exercise cards, timers and backup format.
 {
  const ex=(f,n,q,r,c,...levels)=>({f,n,q,r,c,L:levels.map(p=>({p:p.replace('x',' × '),s:parseInt(p,10)}))});
  const block=(h,m,k,...x)=>({h,m,k,x});
- const warm=()=>block('Warm-up','5 min · locker beginnen','a',
+ const warm=()=>block('Warm-up','Langsam steigern, Restzeit locker marschieren','a',
  ex('march','Marsch mit Armschwung','march in place warm up',15,'Füße weich aufsetzen, Tempo langsam erhöhen.','2x60 s','2x60 s','2x60 s'),
  ex('wgs','Ausfallschritt mit Rotation','worlds greatest stretch',15,'Hand neben den Fuß, Brust zum vorderen Knie aufdrehen.','1x4/Seite','1x5/Seite','1x6/Seite'),
  ex('deepSquat','Kniebeuge','air squat',20,'Fersen unten lassen, bei jeder Wiederholung etwas tiefer.','1x8','1x10','1x12'));
@@ -301,55 +316,74 @@ let travelMenu;
  const steps=()=>ex('march','Schnelle Schritte ohne Sprung','low impact high knee march',30,'Immer einen Fuß am Boden lassen. Arme kräftig mitnehmen.','4x20 s','6x30 s','8x40 s');
  const hip=()=>ex('hip9090','90/90-Wechsel','90 90 hip switches',20,'Im Sitzen beide Knie langsam zur Seite führen. Hände bei Bedarf hinten aufsetzen.','1x5/Seite','2x5/Seite','2x8/Seite');
  const bridge=()=>ex('bridgeFloor','Schulterbrücke','pilates shoulder bridge',45,'Rückenlage, Füße aufgestellt. Becken anheben und langsam abrollen. Schwer: oben abwechselnd einen Fuß lösen.','2x8','3x10','3x12');
+ const cool=()=>block('Cool-down','Ruhig bewegen, nicht nachholen','a',
+ ex('march','Locker ausgehen','march in place cool down',0,'Danach ruhig atmen. Kein zusätzliches Intervall anhängen.','1x2 min','1x2 min','1x2 min'));
  const plans=[
- ['urlaub','Kraft','Calisthenics & Band','25–50 min · Ganzkörper ohne Anker',[
+ ['urlaub','Kraft','Calisthenics & Band','Ganzkörperkraft ohne Anker · Band und Körpergewicht',[
  warm(),
  block('A · Kraft','1–2 saubere Wiederholungen in Reserve','k',
- ex('splitFloor','Split Squat','stationary split squat',90,'Im Schrittstand senkrecht absenken. 3 s abwärts. Schwer: unten halb hoch, wieder tief, dann ganz hoch.','2x8/Seite','3x10/Seite','4x8/Seite'),push(),row(),
+ ex('splitFloor','Split Squat','stationary split squat',90,'Im Schrittstand senkrecht absenken. 3 s abwärts. Schwer: unten halb hoch, wieder tief, dann ganz hoch.','2x8/Seite','3x10/Seite','3x8/Seite'),push(),row(),
  ex('hingeBand','Kreuzheben mit Band','resistance band Romanian deadlift',90,'Band unter beiden Schuhmitten, Enden seitlich greifen. Hüfte weit zurückschieben, mit langem Rücken aufrichten. Ohne langes Band die Brücke wählen.','2x10','3x12','4x12')),
  block('B · Sehnen','Wade & Knie · kontrolliert belasten','k',calf(),
  ex('horse','Breite Kniebeuge halten','horse stance hold',60,'Knie in Fußrichtung, gleichmäßig atmen. Tiefe nur steigern, solange du stabil bleibst.','2x20 s','3x30 s','3x45 s')),
- block('C · Beweglichkeit','Ruhig ausklingen lassen','a',hip())],[back(),bridge()]],
- ['power','Power','Sprungkraft & Balance','20–40 min · Frisch springen, danach Kraft',[
+ block('Cool-down','Ruhig ausklingen lassen','a',hip())],[back(),bridge()]],
+ ['power','Power','Sprungkraft & Balance','Explosivkraft und Landetechnik · frisch statt ausgepowert',[
  warm(),block('A · Plyometrie','Leise landen · bei Tempoverlust aufhören','a',
  ex('snap','Landung üben','snap down landing drill',45,'Aus dem hohen Stand zügig in eine Viertelkniebeuge sinken, 2 s stabil bleiben. Füße am Boden.','2x3','2x4','2x5'),
  ex('jumpFloor','Strecksprung','countermovement jump stick landing',120,'Erst nach stabilen Landungen. Klein beginnen, weich abfedern, 2 s stehen und neu ansetzen. Ohne Sprung die schnelle Kniebeuge wählen.','2x3','3x3','4x3'),
  ex('pogo','Kleine Federsprünge','low pogo hops',90,'Nur bei beschwerdefreier Wade. Beidbeinig, flach, kurze Kontakte. Für die leise Variante abwählen.','2x5','2x8','3x8')),
- block('B · Stabilität','Pro Satz beide Seiten','a',
+ block('B · Stabilität','Beide Seiten; restliche Zeit locker gehen, keine Extrasprünge','a',
  ex('balanceT','Standwaage','bodyweight single leg RDL',45,'Standknie weich. Freies Bein nach hinten führen, Becken gerade halten. Langsam aufrichten.','2x5/Seite','2x8/Seite','3x8/Seite'),
  ex('cossack','Seitliche Kniebeuge','bodyweight cossack squat',60,'Gewicht zur Seite verlagern, belastete Ferse am Boden. Nur so tief wie stabil.','2x5/Seite','3x6/Seite','3x8/Seite')),
- block('C · Oberkörper','Drücken & Ziehen','k',push(),row())],
- [ex('deepSquat','Schnelle Kniebeuge ohne Sprung','speed air squats',75,'Ersetzt beide Sprungübungen. Kontrolliert tief, schnell hoch, Füße bleiben am Boden.','3x4','4x4','4x5'),back()]],
- ['flow','Pilates','Pilates & Mobility','15–30 min · Rumpf, Hüfte und Brustwirbelsäule',[
- block('A · Mobilisieren','Im Atemrhythmus','a',
+ cool()],
+ [ex('deepSquat','Schnelle Kniebeuge ohne Sprung','speed air squats',75,'Ersetzt beide Sprungübungen. Kontrolliert tief, schnell hoch, Füße bleiben am Boden.','3x4','4x4','4x5')]],
+ ['flow','Pilates','Pilates & Mobility','Kontrolle und aktive Beweglichkeit · Rumpf, Hüfte und Brustwirbelsäule',[
+ block('A · Mobilisieren','Im Atemrhythmus; ruhig in die Positionen finden','a',
  ex('cat','Katze und Kuh','cat cow stretch',15,'Im Vierfüßler ausatmen und rund werden. Beim Einatmen Brustbein vorschieben.','1x8','2x6','2x8'),hip(),
  ex('openBook','Buch öffnen','open book thoracic rotation',20,'Seitenlage, Knie zusammen. Oberen Arm nach hinten öffnen, Blick folgt der Hand.','1x5/Seite','2x6/Seite','2x8/Seite')),
- block('B · Pilates','Ausatmen bei Anstrengung · Becken ruhig','a',
+ block('B · Pilates','Langsame Wiederholungen und bewusste Übergänge; nicht auf Tempo','a',
  ex('toeTap','Toe Taps','pilates tabletop toe taps',40,'Rückenlage, Beine im rechten Winkel. Eine Fußspitze absenken und zurück. Leichter: anderen Fuß abstellen. Schwer: Bein länger strecken.','2x5/Seite','3x6/Seite','3x10/Seite'),bridge(),
  ex('sideLeg','Seitliches Beinheben','pilates side lying leg lift',30,'Kopf auf Unterarm, Hüften übereinander. Oberes Bein langsam heben und senken. Optional Miniband über den Knien.','2x8/Seite','2x12/Seite','3x12/Seite'),
- ex('bear','Bärenstand halten','bear plank hold',45,'Hände unter Schultern, Knie knapp über dem Boden halten. Schwer: abwechselnd eine Hand kurz entlasten.','2x15 s','3x25 s','3x35 s'))],
+ ex('bear','Bärenstand halten','bear plank hold',45,'Hände unter Schultern, Knie knapp über dem Boden halten. Schwer: abwechselnd eine Hand kurz entlasten.','2x15 s','3x25 s','3x35 s'),
+ ex('wgs','Hüfte & Rotation im Halbkniestand','half kneeling thoracic rotation mobility',30,'Hinteres Knie absetzen, Becken ruhig lassen, bei jeder Drehung ausatmen. Seiten wechseln.','3x40 s/Seite','3x50 s/Seite','3x60 s/Seite'),
+ ex('balanceT','Balance mit langem Ausatmen','single leg balance standing',30,'Standknie weich, nur so weit vorlehnen, wie du ruhig atmen kannst. Bei Bedarf Finger an die Wand.','3x30 s/Seite','3x40 s/Seite','3x45 s/Seite')),cool()],
  [ex('lizard','Tiefer Ausfallschritt','lizard stretch',20,'Als Hüftalternative hinteres Knie sanft ablegen, ruhig atmen.','1x20 s/Seite','2x25 s/Seite','2x30 s/Seite')]],
- ['seil','Seil','Springseil & Kondition','12–25 min · Rhythmus vor Tempo',[
- warm(),block('A · Intervalle','Satz starten, danach Zahl für Pause antippen','a',
+ ['seil','Seil','Springseil & Kondition','Kondition und Rhythmus · Seil oder komplett ohne Sprung',[
+ warm(),block('A · Seiltechnik & Intervalle','2 min Handgelenke und Rhythmus üben, danach Intervalle; übrige Zeit locker gehen','a',
  ex('pogo','Springseil · Grundsprung','jump rope basic bounce',45,'Erst Platz über und um dich prüfen. Handgelenke drehen, nur knapp über das Seil springen. Ohne Platz die schnellen Schritte wählen.','4x15 s','6x20 s','8x30 s')),
  block('B · Ausdauer','Ohne weitere Sprünge','a',
- ex('march','Boxschritte am Platz','low impact boxer step no jump',30,'Gewicht links und rechts verlagern, mit lockeren geraden Schlägen kombinieren. Ellbogen weich lassen.','3x30 s','4x45 s','5x60 s'),
- ex('march','Locker ausgehen','march in place cool down',15,'Tempo allmählich senken, ruhig durchatmen.','1x2 min','1x2 min','1x2 min'))],[steps()]]
+ ex('march','Boxschritte am Platz','low impact boxer step no jump',60,'Immer einen Fuß am Boden. Erst gleichmäßig, dann zügiger, solange du noch kurze Sätze sprechen kannst. In der Pause locker weitergehen.','5x3 min','5x3 min','5x3 min')),
+ cool()],[steps()]]
  ];
+ const minutes={
+   urlaub:[[8,8,8],[25,28,34],[7,9,10],[5,5,5]],
+   power:[[10,10,10],[16,18,20],[14,14,14],[5,5,5]],
+   flow:[[10,11,12],[30,32,34],[5,5,5]],
+   seil:[[8,8,8],[10,12,14],[22,22,22],[5,5,5]]
+ };
+ const replacements={urlaub:[[6],[7]],power:[[5,6]],flow:[[2]],seil:[[4]]};
  for(const [id,tab,t,s,b,alts] of plans){
    let i=0;
-   for(const group of b)for(const x of group.x)x.id='u-'+id+(++i);
-   D[id]={tab,t,s,b,travel:true};
-   ALT[id]=alts.map((x,j)=>({...x,id:'u-alt'+id+j,k:id==='urlaub'||x.f==='proneW'?'k':'a'}));
+   for(const group of b)for(const x of group.x){
+     i++;
+     // Keep previously saved IDs (power 9/10 were removed, not reassigned).
+     x.id='u-'+id+(id==='power'&&i===9?11:i);
+   }
+   D[id]={tab,t,s,b,travel:true,minutes:minutes[id]};
+   ALT[id]=alts.map((x,j)=>({...x,id:'u-alt'+id+j,k:id==='urlaub'?'k':'a',replaces:replacements[id][j].map(n=>'u-'+id+n)}));
  }
- const links=plans.map(([id,tab])=>({id,tab}));
- travelMenu=k=>'<div class="travelMenu">'+links.map(({id,tab})=>'<a href="#'+id+'" aria-current="'+(k===id)+'">'+tab+'</a>').join('')+'</div>'+
- '<p>Mo Kraft · Di Pilates · Mi Power · Do frei · Fr Kraft · Sa Seil · So frei. Bei müden Waden am Samstag die schnellen Schritte wählen.</p>'+
- '<details class="howto"><summary>Level, Platz & Belastung</summary><p>Athletik und Kraft teilen ihre Stufen mit dem Wochenplan. Starte neue Sprünge auf Einstieg. Nach zwei sauberen, beschwerdefreien Einheiten nur eine Sache erhöhen – Bandzug, Wiederholungen oder Level. Bei Seitenwechseln erst nach beiden Seiten abhaken.</p><p>Nur intakte Bänder verwenden, sicher unter den Schuhen fixieren. Für Sprünge brauchst du freien Raum und rutschfesten, leicht federnden Boden. Bei Schmerzen abbrechen. Plane mindestens 48 Stunden zwischen Sprungtagen. Für leises Training unter Alternativen tauschen.</p><p>Grundlagen · <a href="https://acsm.org/resistance-training-guidelines-update-2026/">Kraft</a> · <a href="https://doi.org/10.1186/s40798-015-0009-9">Sehnen</a> · <a href="https://www.nhs.uk/live-well/exercise/pilates-and-yoga/pilates-for-beginners/">Pilates</a> · <a href="https://health.clevelandclinic.org/jump-rope-benefits">Springseil</a></p></details>';
+ D.frei={tab:'Erholung',t:'Erholung',s:'Heute keine Pflicht-Einheit. Bei Lust locker bewegen, ohne Trainingsziel.',b:[],travel:true};
+ ALT.frei=[];
+ travelMenu=()=>'<p>Mo Kraft · Di Pilates · Mi Power · Do frei · Fr Kraft · Sa Kondition · So frei.</p>'+
+ '<details class="howto"><summary>Level, Platz & Belastung</summary><p>Holiday-Stufen werden getrennt vom Gym gespeichert. Beginne neue Sprünge auf Einstieg. Steigere erst nach zwei sauberen, beschwerdefreien Einheiten eine Sache: Bandzug, Wiederholungen oder Level. Bei Übungen pro Seite zählen beide Seiten als ein Satz.</p><p>Nur intakte Bänder verwenden. Für Sprünge brauchst du freien Raum und rutschfesten, leicht federnden Boden. Bei Schmerz, instabiler Landung oder nachlassender Sprunghöhe stoppen. Bei müden Waden auf die Alternative ohne Sprung wechseln. Schweiß ist beim Konditionstag okay, aber kein Ziel für Sprungkraft oder Sehnenarbeit.</p><p>Grundlagen · <a href="https://pubmed.ncbi.nlm.nih.gov/41843416/">ACSM: Kraft</a> · <a href="https://www.nsca.com/education/articles/kinetic-select/plyometric-exercises/">NSCA: Plyometrie</a> · <a href="https://doi.org/10.1186/s40798-015-0009-9">Sehnenbelastung</a> · <a href="https://www.nhs.uk/live-well/exercise/pilates-and-yoga/pilates-for-beginners/">Pilates</a></p></details>';
 }
-function dayBlocks(k){return [...(D[k].b||[]),{h:'Alternative Übungen',m:'Optional auswählen',k:'a',alt:true,x:ALT[k]}]}
+function dayBlocks(k){const d=D[k];return [...(d.b||[]),...(ALT[k]?.length?[{h:'Alternative Übungen',m:'Optional auswählen',k:'a',alt:true,x:ALT[k]}]:[])]}
 function allExercises(){return Object.keys(D).flatMap(k=>dayBlocks(k).flatMap(b=>b.x))}
-const exerciseIds=new Set([...allExercises().map(x=>x.id),'r-main']);
+const exerciseIds=new Set([...allExercises().map(x=>x.id),...legacyHolidayIds,'r-main']);
+function sessionBlocks(key,a,k){
+ const d=D[key];
+ return (d.minutes||[]).map((opts,i)=>({name:d.b[i].h,s:opts[d.b[i].k==='k'?k:a]*60}));
+}
 const FIG=(()=>{
 const L={t:28,hd:9,ua:15,fa:14,th:19,sh:19,ft:6};
 const R=Math.PI/180;
@@ -572,20 +606,24 @@ let noticeTimer;
 function notify(message){$('#notice').textContent=message;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',5000)}
 const now=new Date();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const today=iso(now),todayKey=WEEK[now.getDay()];
+const today=iso(now);
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){notify('Speichern nicht möglich. Bitte ein Backup sichern.')}}};
 
 const level=(v,f)=>Number.isInteger(v)&&v>=0&&v<=2?v:f;
 let lvA=level(ls.get('ar_lvA',0),0),lvK=level(ls.get('ar_lvK',1),1);
+let holidayA=level(ls.get('ar_holidayA',0),0),holidayK=level(ls.get('ar_holidayK',0),0);
+const rememberedMode=ls.get('ar_mode',null);
+let mode=['gym','holiday'].includes(rememberedMode)?rememberedMode:modeFor(location.hash.slice(1));
 let ticks=ls.get('ar_ticks_'+today,{});
 let choices=ls.get('ar_choices',{});
 if(!choices||typeof choices!=='object'||Array.isArray(choices))choices={};
-function isSelected(x){return typeof choices[x.id]==='boolean'?choices[x.id]:!x.id.includes('-alt')}
+function replacing(id){return Object.values(ALT).flat().find(alt=>alt.replaces?.includes(id)&&choices[alt.id]===true)}
+function isSelected(x){return !replacing(x.id)&&(typeof choices[x.id]==='boolean'?choices[x.id]:!x.id.includes('-alt'))}
 let moving=ls.get('ar_motion',true)!==false;
 
 let LOG=ls.get('ar_log',{}),last={},db=null;
-const lvOf=k=>k==='k'?lvK:lvA;
+const lvOf=k=>mode==='holiday'?(k==='k'?holidayK:holidayA):(k==='k'?lvK:lvA);
 const merge=(x,l)=>{
  const override=(x.L&&x.L[l])||{},v=Object.assign({},x,override);
  // Explicit counts win; otherwise follow the first prescription (also for supersets).
@@ -595,17 +633,22 @@ const merge=(x,l)=>{
 function calcLast(){last={};for(const key in LOG){const ds=Object.keys(LOG[key]).filter(d=>d!==today).sort();if(ds.length){const d=ds[ds.length-1],[y,mo,da]=d.split('-');last[key]={kg:String(LOG[key][d]).replace('.',','),d:da+'.'+mo+'.'}}}}
 calcLast();
 
-$('#today').textContent=now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+' · heute: '+(now.getDay()===0?'Pause, nur Daily Mobility':D[todayKey].t);
-const WK=[['Mo','A'],['Di','B'],['Mi','C'],['Do','D'],['Fr','E'],['Sa','Lauf*'],['So','Pause']];
-$('#wk').innerHTML=WK.map((w,i)=>`<a href="#${WEEK[(i+1)%7]}" aria-label="${w[0]}: ${w[1]}" class="${(i+1)%7===now.getDay()?'now':''}">${w[0]}<small>${w[1]}</small></a>`).join('');
-
-function cur(){const h=location.hash.slice(1);return D[h]?h:todayKey}
-function tabs(){const k=cur();$('#tabs').innerHTML=ORDER.map(o=>`<a href="#${o}" aria-current="${o===(D[k].travel?'urlaub':k)}">${o==='urlaub'?'Urlaub':D[o].tab}${o===todayKey?'<i class="tdy" aria-label="heute"></i>':''}</a>`).join('')}
+function todayKey(){return (mode==='holiday'?HOLIDAY_WEEK:WEEK)[now.getDay()]}
+const WEEKDAYS=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const LABELS={a:'A',b:'B',c:'C',d:'D',e:'E',lauf:'Lauf*',daily:'Pause',urlaub:'Kraft',flow:'Pilates',power:'Power',seil:'Seil',frei:'Frei'};
+function cur(){const h=location.hash.slice(1);return Object.hasOwn(D,h)&&modeFor(h)===mode?h:todayKey()}
+function tabs(){
+ const k=cur(),todayPlan=todayKey(),holiday=mode==='holiday',week=holiday?HOLIDAY_WEEK:WEEK;
+ $('#today').textContent=now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+' · heute: '+(todayPlan==='daily'?'Pause, nur Daily Mobility':D[todayPlan].t);
+ $('#wk').innerHTML=WEEKDAYS.map((day,i)=>{const weekday=(i+1)%7,o=week[weekday];return '<a href="#'+o+'" aria-label="'+day+': '+LABELS[o]+'" class="'+(weekday===now.getDay()?'now':'')+'">'+day+'<small>'+LABELS[o]+'</small></a>'}).join('');
+ $('#tabs').innerHTML=(holiday?HOLIDAY_ORDER:ORDER).map(o=>'<a href="#'+o+'" aria-current="'+(o===k)+'">'+D[o].tab+(o===todayPlan?'<i class="tdy" aria-label="heute"></i>':'')+'</a>').join('');
+ document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+}
 function seg(name,val,label){return `<div class="lvr"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${LV.map((l,i)=>`<button data-lv="${name}" data-v="${i}" aria-pressed="${val===i}">${l}</button>`).join('')}</div></div>`}
 
 function exHtml(x,i,L,cat){
   const l=lvOf(cat),v=merge(x,l),key=x.id+'@'+l;
-  const selected=isSelected(x),sets=v.s||0,t=ticks[x.id]||[];
+  const replacement=replacing(x.id),selected=isSelected(x),sets=v.s||0,t=ticks[x.id]||[];
   const done=sets>0&&t.slice(0,sets).filter(Boolean).length>=sets;
   const tg=L?L+(i+1):'';
   const dots=Array.from({length:sets},(_,j)=>`<button class="dot" data-id="${x.id}" data-j="${j}" data-r="${v.r||0}" data-n="${esc(v.n)}" aria-pressed="${!!t[j]}" aria-label="${esc(v.n)}, Satz ${j+1}">${j+1}</button>`).join('');
@@ -614,7 +657,7 @@ function exHtml(x,i,L,cat){
   const lst=v.w?`<div class="last" data-last="${key}">${last[key]?`Zuletzt: ${esc(last[key].kg)} kg am ${esc(last[key].d)}`:''}</div>`:'';
   const badge=x.L&&l>0&&x.L[l]?`<span class="lb">${LV[l]}</span>`:'';
   return `<div class="ex${done&&selected?' done':''}${selected?'':' excluded'}" data-ex="${x.id}">
-    <label class="exercise-choice"><input type="checkbox" data-choice="${x.id}" ${selected?'checked':''} aria-label="${esc(v.n)} im Tagesplan">${selected?'Im Tagesplan':'Zum Tagesplan hinzufügen'}</label>`+`
+    <label class="exercise-choice"><input type="checkbox" data-choice="${x.id}" ${selected?'checked':''} aria-label="${esc(v.n)} im Tagesplan">${selected?'Im Tagesplan':replacement?'Ersetzt durch '+esc(replacement.n):'Zum Tagesplan hinzufügen'}</label>`+`
     <button class="fig" data-detail="${x.id}" data-cat="${cat}" aria-label="${esc(v.n)}: Grafik und Details öffnen">${v.f?FIG.svg(v.f):`<span class="tagbig">${tg||'·'}</span>`}</button>
     <div><div class="nm">${tg&&v.f?`<b class="tag">${tg}</b> `:''}${esc(v.n)}${badge}</div>
       <div class="rx">${esc(v.p)}${v.r?`<span>Pause ${v.r>=60?fmt(v.r)+' min':v.r+' s'}</span>`:''}</div>
@@ -638,15 +681,22 @@ function render(){
   tabs();
   const k=cur(),d=D[k];
   let h=`<div class="dayhead"><h2>${d.t}</h2><p>${d.s}</p>`;
-  if(d.travel)h+=travelMenu(k);
-  if(d.run)h+=`<div class="lv">${seg('A',lvA,'Lauf-Level')}</div>`;
+  if(d.travel)h+=travelMenu();
+  if(k==='frei'){ $('#day').innerHTML=h+'<div id="holidayClock" hidden></div></div>';drawHoliday();return }
+  if(d.travel){
+    if(k==='urlaub')h+=seg('K',holidayK,'Kraft-Level');
+    else h+=seg('A',holidayA,'Holiday-Level');
+    h+='<div id="holidayClock"></div>';
+  }else if(d.run)h+=`<div class="lv">${seg('A',lvA,'Lauf-Level')}</div>`;
   else if(k!=='daily')h+=`<div class="lv">${seg('A',lvA,'Athletik')}${k==='flow'||k==='seil'?'':seg('K',lvK,'Kraft')}</div>`;
   h+=`<div class="plan-tools"><button data-motion aria-pressed="${moving}">${moving?'Bewegung pausieren':'Figuren bewegen'}</button><span>Deine Übungsauswahl wird gespeichert.</span><a class="alt-jump" href="#alternatives" data-alt-jump>Alternativen ansehen ↓</a></div></div>`;
   if(d.run){h+=`<label class="run-choice exercise-choice"><input type="checkbox" data-choice="r-main" ${isSelected({id:'r-main'})?'checked':''}>Laufplan mit Intervall-Timer verwenden</label>`;if(isSelected({id:'r-main'}))h+=`<div class="runfig">${FIG.svg('run')}</div>`+runHtml()}
-  h+=dayBlocks(k).map(b=>{const m=b.h.match(/^([A-E]) · /),cards=b.x.map((x,i)=>exHtml(x,i,m?m[1]:'',x.k||b.k)).join('');return b.alt?`<section class="alternatives" id="alternatives"><h3>Alternative Übungen</h3><p>Gerät belegt oder heute etwas anderes? Wähle eine Alternative aus und die ursprüngliche Übung bei Bedarf ab. Die Alternativen sind keine zusätzlichen Pflichtübungen; Dauer und Belastung ändern sich mit deiner Auswahl.</p><div class="blk">${cards}</div></section>`:`<section class="blk"><h3>${b.h}${b.m?`<small>${b.m}</small>`:''}</h3>${cards}</section>`}).join('');
-  h+=`<details class="howto"><summary>So funktioniert dein Training</summary><p> Buchstabe = Block, Zahl = Reihenfolge (A1, A2 …). „4 × 5“ heißt 4 Sätze à 5 Wiederholungen. <b>Athletik</b> steuert Warm-up, Koordination, Sprünge, Würfe, Mobility und Laufen, <b>Kraft</b> die schweren Übungen – stell beide getrennt ein. Satz antippen startet die Pause. Gewichte werden pro Level gespeichert. „Video“ braucht Internet, die Trainingsansicht läuft nach der ersten Installation auch offline.</p></details>`;
+  const blocks=sessionBlocks(k,holidayA,holidayK);
+  h+=dayBlocks(k).map((b,j)=>{const m=b.h.match(/^([A-E]) · /),cards=b.x.map((x,i)=>exHtml(x,i,m?m[1]:'',x.k||b.k)).join('');return b.alt?`<section class="alternatives" id="alternatives"><h3>Alternative Übungen</h3><p>${d.travel?'Wähle die Alternative statt der Originalübung. Sie ersetzt die angegebene Übung automatisch. Führe sie im Zeitblock des Originals aus, nicht als Extra danach.':'Gerät belegt? Wähle eine Alternative und bei Bedarf das Original ab. Die Alternativen sind keine zusätzlichen Pflichtübungen.'}</p><div class="blk">${cards}</div></section>`:`<section class="blk"><h3>${b.h}${b.m?`<small>${blocks[j]?blocks[j].s/60+' min inkl. Pausen · ':''}${b.m}</small>`:''}</h3>${cards}</section>`}).join('');
+  if(d.travel)h+='<details class="howto"><summary>Timer und Sätze</summary><p>Starte die gesamte Einheit oben. Der Countdown läuft auch während der Satzpausen. Zeitübungen haben zusätzlich ihren eigenen Timer. Dann den Satz abhaken, um die Satzpause zu starten. Sind deine Sätze vor der Zeit fertig, bewege dich locker oder geh weiter; zusätzliche Sätze sind nicht nötig.</p></details>';
+  else h+=`<details class="howto"><summary>So funktioniert dein Training</summary><p> Buchstabe = Block, Zahl = Reihenfolge (A1, A2 …). „4 × 5“ heißt 4 Sätze à 5 Wiederholungen. <b>Athletik</b> steuert Warm-up, Koordination, Sprünge, Würfe, Mobility und Laufen, <b>Kraft</b> die schweren Übungen – stell beide getrennt ein. Satz antippen startet die Pause. Gewichte werden pro Level gespeichert. „Video“ braucht Internet, die Trainingsansicht läuft nach der ersten Installation auch offline.</p></details>`;
   $('#day').innerHTML=h;
-  if(d.run&&isSelected({id:'r-main'}))runInit();updateProgress();syncMotion();
+  if(d.run&&isSelected({id:'r-main'}))runInit();if(d.travel)drawHoliday();updateProgress();syncMotion();
   $('#tabs [aria-current="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 
@@ -703,7 +753,9 @@ $('#day').addEventListener('click',e=>{
  if(e.target.closest('[data-undo]')&&undoTicks){Object.assign(ticks,undoTicks);undoTicks=null;ls.set('ar_ticks_'+today,ticks);render();notify('Häkchen wiederhergestellt.');return}
 
   const lb=e.target.closest('[data-lv]');
-  if(lb){const v=+lb.dataset.v;if(lb.dataset.lv==='A'){lvA=v;ls.set('ar_lvA',v)}else{lvK=v;ls.set('ar_lvK',v)}const y=scrollY;render();scrollTo(0,y);return}
+  if(lb){const v=+lb.dataset.v;if(mode==='holiday'){
+    if(lb.dataset.lv==='A'){holidayA=v;ls.set('ar_holidayA',v)}else{holidayK=v;ls.set('ar_holidayK',v)}
+  }else if(lb.dataset.lv==='A'){lvA=v;ls.set('ar_lvA',v)}else{lvK=v;ls.set('ar_lvK',v)}const y=scrollY;render();scrollTo(0,y);return}
   const b=e.target.closest('.dot');if(!b)return;
   const id=b.dataset.id,j=+b.dataset.j,t=ticks[id]||[];
   t[j]=!t[j];ticks[id]=t;ls.set('ar_ticks_'+today,ticks);b.setAttribute('aria-pressed',!!t[j]);
@@ -713,7 +765,10 @@ $('#day').addEventListener('click',e=>{
 });
 $('#day').addEventListener('change',e=>{
  const choice=e.target.closest('[data-choice]');
- if(choice){choices[choice.dataset.choice]=choice.checked;ls.set('ar_choices',choices);
+ if(choice){
+ const replaced=replacing(choice.dataset.choice);
+ if(replaced&&choice.checked)choices[replaced.id]=false;
+ choices[choice.dataset.choice]=choice.checked;ls.set('ar_choices',choices);
  if(choice.dataset.choice==='r-main'&&!choice.checked&&runOn){runStep();clearInterval(runT);runOn=false;wake(false)}
  const y=scrollY,id=choice.dataset.choice;render();scrollTo(0,y);document.querySelector(`[data-choice="${id}"]`)?.focus({preventScroll:true});return}
 
@@ -726,7 +781,64 @@ $('#day').addEventListener('change',e=>{
   if(db){try{const ref=db.doc('log/'+today+'_'+key.replace('@','_L'));(isNaN(kg)?ref.delete():ref.set({ex:key,kg,date:today})).catch(()=>{})}catch(e){}}
 });
 $('#day').addEventListener('input',e=>{if(e.target.matches('.kg input'))e.target.setCustomValidity('')});
+$('#modeSwitch').addEventListener('click',e=>{
+ const button=e.target.closest('[data-mode]');if(!button||button.dataset.mode===mode)return;
+ if(runOn){runStep();clearInterval(runT);runOn=false;wake(false)}
+ clearInterval(rt);clearTimeout(restHide);$('#rest').classList.remove('on');
+ mode=button.dataset.mode;ls.set('ar_mode',mode);
+ history.replaceState(null,'','#'+todayKey());render();scrollTo(0,0);
+});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* Holiday clock: wall-clock seconds count, including sets, transitions and pauses. */
+const HOLIDAY_LIMIT=3600;
+const clockKey='athletic_holiday_clock';
+const oldClock=ls.get(clockKey,null);
+let holidayClock=oldClock?.date===today?oldClock:{date:today,used:0,run:null};
+function clockRefresh(){
+ const active=holidayClock.run;
+ if(!active)return;
+ const elapsed=Math.max(0,Math.floor((Date.now()-active.start)/1000));
+ if(elapsed>=active.total){
+   holidayClock.used+=active.total;holidayClock.run=null;ls.set(clockKey,holidayClock);
+   if(mode==='holiday'){beep();notify('Einheit beendet. Heute nicht mehr dranhängen.')}
+ }
+}
+function drawHoliday(){
+ clockRefresh();
+ const panel=$('#holidayClock');
+ if(!panel)return;
+ const blocks=sessionBlocks(cur(),holidayA,holidayK),planned=blocks.reduce((sum,b)=>sum+b.s,0);
+ const used=holidayClock.used,active=holidayClock.run,remaining=Math.max(0,HOLIDAY_LIMIT-used);
+ if(!panel.querySelector('[data-holiday-note]'))panel.innerHTML='<p data-holiday-note></p><div class="actions"><button type="button" data-holiday-start>Einheit starten</button><button type="button" data-holiday-end>Einheit beenden</button></div>';
+ const start=panel.querySelector('[data-holiday-start]'),end=panel.querySelector('[data-holiday-end]'),note=panel.querySelector('[data-holiday-note]');
+ panel.hidden=!active&&!planned;
+ start.hidden=!!active||!planned;end.hidden=!active;start.disabled=planned>remaining||!planned;
+ if(active){
+   const elapsed=Math.max(0,Math.floor((Date.now()-active.start)/1000));
+   let edge=0;const block=active.blocks.find(b=>elapsed<(edge+=b.s));
+   note.innerHTML='<b>'+esc(D[active.key].tab)+' · '+esc(block?.name||'Abschluss')+'</b><br><span class="sessionTime">'+fmt(Math.max(0,active.total-elapsed))+'</span> gesamt · '+fmt(Math.max(0,edge-elapsed))+' im Block';
+ }else{
+   note.innerHTML='<b>'+planned/60+' min inkl. Warm-up, Pausen und Cool-down</b><br>'+(planned>remaining?'Heute passt keine weitere volle Einheit ins Tageslimit.':'Maximal 60 min am Tag. Wenn ein Block endet, keine Sätze nachholen. Beim Power-Tag Pausen nicht kürzen.');
+ }
+}
+$('#day').addEventListener('click',e=>{
+ const start=e.target.closest('[data-holiday-start]'),end=e.target.closest('[data-holiday-end]');
+ if(!start&&!end)return;
+ clockRefresh();
+ if(start&&!holidayClock.run){
+   const key=cur(),blocks=sessionBlocks(key,holidayA,holidayK),total=blocks.reduce((sum,b)=>sum+b.s,0);
+   if(!total||holidayClock.used+total>HOLIDAY_LIMIT)return;
+   try{ac().resume()}catch(e){}
+   holidayClock.run={key,blocks,total,start:Date.now()};
+ }else if(end&&holidayClock.run){
+   const active=holidayClock.run;
+   holidayClock.used+=Math.min(active.total,Math.max(0,Math.ceil((Date.now()-active.start)/1000)));
+   holidayClock.run=null;
+ }
+ ls.set(clockKey,holidayClock);drawHoliday();
+});
+setInterval(()=>{if(holidayClock.run)drawHoliday()},250);
 render();
 
 /* backup */
@@ -742,7 +854,8 @@ function validateBackup(text){
  const entries=Object.entries(o.data);if(!entries.length)throw Error('Leer');
  for(const [key,raw] of entries){
   if(typeof raw!=='string')throw Error('Wert');const v=JSON.parse(raw);
-  if(/^ar_lv[AK]$/.test(key)){if(!Number.isInteger(v)||v<0||v>2)throw Error('Stufe')}
+  if(/^(?:ar_lv|ar_holiday)[AK]$/.test(key)){if(!Number.isInteger(v)||v<0||v>2)throw Error('Stufe')}
+  else if(key==='ar_mode'){if(!['gym','holiday'].includes(v))throw Error('Modus')}
   else if(/^ar_run[0-2]$/.test(key)){if(!Number.isInteger(v)||v<0||v>=RUNP[+key.at(-1)].length)throw Error('Lauf')}
   else if(key==='ar_motion'){if(typeof v!=='boolean')throw Error('Bewegung')}
   else if(key==='ar_choices'){if(!object(v)||Object.entries(v).some(([id,on])=>!exerciseIds.has(id)||typeof on!=='boolean'))throw Error('Übungsauswahl')}
@@ -844,8 +957,9 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
         for(const n of [m[1],m[2]].filter(Boolean))
           startButton(+n*factor,true,prescription.includes('/Seite'));
       }
-      startButton(Number(dot?.dataset.r)||60,false);
-      card.append(group);
+      const pause=Number(dot?.dataset.r)||(mode==='gym'?60:0);
+      if(pause>0)startButton(pause,false);
+      if(group.childElementCount)card.append(group);
     }
   }
   addTimers();
