@@ -48,8 +48,8 @@ assert.ok(run('FIG.svg("hip9090").includes("<svg")'));
 assert.ok(run('FIG.svg("openBook").includes("<svg")'));
 assert.equal(run('Object.values(D).flatMap(d=>(d.b||[]).flatMap(b=>b.x.flatMap(x=>[x,...(x.L||[]).filter(Boolean)]))).filter(x=>x.f&&!FIG.names.includes(x.f)).length'),0);
 console.log('Passed: legacy backup validation, invalid backup rejection and illustration coverage.');
-assert.equal(run('Object.keys(ALT).length'),7,'Alternatives cover every tab');
-assert.equal(run('Object.values(ALT).every(exercises=>exercises.length===3)'),true);
+assert.equal(run('ORDER.length'),7,'Gym plan retains the seven existing tabs');
+assert.equal(run('ORDER.every(key=>ALT[key].length===3)'),true);
 assert.equal(run('allExercises().length'),run('new Set(allExercises().map(x=>x.id)).size'),'Exercise IDs are unique');
 assert.equal(run('allExercises().every(x=>FIG.names.includes(x.f))'),true,'Every exercise has a figure');
 for(const name of run('FIG.names')){
@@ -58,7 +58,7 @@ for(const name of run('FIG.names')){
  assert.equal(run('FIG.svg(figureName).includes("<animate ")'),true,`${name} animates`);
  assert.equal(run('/NaN|undefined|Infinity/.test(FIG.svg(figureName))'),false,`${name} has valid coordinates`);
 }
-const selectFunction=script.slice(script.indexOf('function isSelected'),script.indexOf('let moving'));
+const selectFunction=script.slice(script.indexOf('function replacing'),script.indexOf('let moving'));
 const exerciseRenderer=script.slice(script.indexOf('function exHtml'),script.indexOf('let motionObserver'));
 vm.runInContext('let choices={},ticks={},last={};const lvOf=()=>0;const yt=q=>q;'+selectFunction+exerciseRenderer,context);
 assert.equal(run('isSelected(D.a.b[0].x[0])'),true);
@@ -74,3 +74,24 @@ for(const data of [{'ar_choices':'{"fake":true}'},{'ar_choices':'{"a-alt1":"true
  context.sample=backup(data);assert.throws(()=>run('validateBackup(sample)'));
 }
 console.log('Passed: 21 alternatives, unique exercise IDs, animation coverage, selection defaults, progress exclusion, settings backup.');
+
+assert.equal(run('HOLIDAY_ORDER.join(",")'),'urlaub,flow,power,seil,frei');
+assert.equal(run('modeFor("b")'),'gym');
+assert.equal(run('modeFor("power")'),'holiday');
+assert.equal(run('Object.values(HOLIDAY_WEEK).filter(k=>k==="frei").length'),2);
+assert.equal(run('sessionBlocks("frei",0,0).length'),0);
+assert.equal(run('ORDER.slice(0,5).every(k=>D[k].b.some(b=>b.x.some(x=>x.f==="hang")))'),true,'All gym sessions keep a Dead Hang');
+assert.equal(run('HOLIDAY_ORDER.every(k=>D[k].b.every(b=>b.x.every(x=>x.f!=="hang")))'),true);
+const times=['urlaub','flow','power','seil'].flatMap(k=>[0,1,2].flatMap(a=>[0,1,2].map(n=>run('sessionBlocks('+JSON.stringify(k)+','+a+','+n+').reduce((sum,b)=>sum+b.s,0)'))));
+assert.equal(Math.min(...times),45*60);
+assert.equal(Math.max(...times),57*60);
+assert.equal(run('Object.values(ALT).flat().every(x=>!x.replaces||x.replaces.every(id=>exerciseIds.has(id)))'),true,'Holiday replacement IDs exist');
+run('choices[ALT.power[0].id]=true');
+assert.equal(run('isSelected(ALT.power[0])'),true);
+assert.equal(run('ALT.power[0].replaces.every(id=>!isSelected({id}))'),true);
+context.sample=backup({'ar_mode':'"holiday"','ar_holidayA':'1','ar_holidayK':'2','ar_choices':'{"u-power9":false,"u-power10":true,"u-altpower1":true}'});
+assert.equal(run('validateBackup(sample).length'),4);
+for(const data of [{'ar_mode':'"not a mode"'},{'ar_holidayA':'9'},{'ar_holidayK':'"2"'}]){
+ context.sample=backup(data);assert.throws(()=>run('validateBackup(sample)'));
+}
+console.log('Passed: separate modes, five Holiday tabs, two recovery days, all 36 level combinations at 45–57 minutes, substitution, Dead Hangs and old Holiday backups.');
