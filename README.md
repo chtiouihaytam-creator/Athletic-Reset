@@ -78,3 +78,11 @@ Geprüft: mobile Ansicht mit 319 Pixeln Breite, Desktop-Anordnung mit 1280 Pixel
 - Auswahl und Animations-Einstellung bleiben nach einem Neuladen erhalten und sind Bestandteil der JSON-Datensicherung. Ältere Backups bleiben lesbar.
 
 Die erweiterten Tests prüfen alle Figuren auf zwei unterschiedliche, gültige Positionen, alle 21 Alternativen, eindeutige Übungskennungen, Auswahlvorgaben, Ausschluss abgewählter Sätze und das Backup der neuen Einstellungen.
+
+### Holiday-Modus
+
+- Oben zwischen **Gym** und **Holiday** umschalten. Im Holiday-Modus bleiben Gym-/Laufplan-/Daily-Reiter ausgeblendet und die Urlaubsblöcke sind direkt erreichbar. Die Wahl bleibt beim Neuladen und offline erhalten, ebenso Gym-Gewichte und bisherige Häkchen.
+- **Mo/Fr Kraft & gezielte Sehnenübungen, Di Pilates/Mobility, Mi Sprungkraft, Sa Seil/Kondition, Do/So Erholung.** Alle Urlaubseinheiten funktionieren mit Körpergewicht und Band; beim Seil und bei Sprüngen gibt es Alternativen ohne Absprung. Eine gewählte Alternative ersetzt das Original automatisch. Die Gym-Tage A–E haben Dead Hangs an einer geeigneten Stange.
+- Die drei Urlaubsstufen sind unabhängig von den Gym-Stufen. Arbeitsblöcke enthalten Warm-up, Pausen, Übergänge und Cool-down; die Gesamtdauer beträgt 45–57 Minuten. Der optionale Gesamt-Countdown zeigt die verbleibende Zeit je Block und erlaubt keine weitere vollständige Einheit, wenn sie das 60-Minuten-Tagesbudget überschreiten würde. Er zählt ab Start anhand der Uhrzeit auch während Satzpausen. Ausführungs- und Satzpausentimer bleiben verfügbar. Auf dem Handy im Vordergrund lassen, wenn Tonsignale wichtig sind.
+- Im Ferienmodus gilt: Kraft darf fordern, Sprünge bleiben frisch und leise, und die Zeitplanung ist kein Grund, zusätzliche harte Sätze einzubauen. Bei einem zu langen Block abkürzen, nicht die Sprungpausen kürzen.
+- JSON-Sicherungen behalten das bisherige Format und akzeptieren alte Übungsauswahlen. Die Modus- und Stufenwahl wird mitgesichert; ein laufender Trainings-Countdown bleibt gerätegebunden.
